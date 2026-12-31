@@ -104,6 +104,14 @@ chmod +x setup.sh
 # Or manually: source venv/bin/activate && pip install -r requirements-*.txt
 ```
 
+### Fine-tune one language
+After running `setup.sh`, train an adapter with a dataset language key:
+```bash
+python training/fine_tune.py hindi
+```
+The script currently contains a training placeholder and English response
+templates; this command does not yet run a real fine-tuning job.
+
 ### 2. Run the API
 ```bash
 cd LinguaBridge

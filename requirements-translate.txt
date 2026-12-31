@@ -1,4 +1,4 @@
-IndicTrans2 [GITHUB] — git clone https://github.com/AI4Bharat/IndicTrans2 && source install.sh
+# IndicTrans2 is installed by setup.sh from IndicTrans2/huggingface_interface/install.sh.
 nltk
 sacremoses
 sentencepiece

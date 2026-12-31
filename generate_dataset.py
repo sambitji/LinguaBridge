@@ -53,10 +53,10 @@ ENTITY_FIELDS = {
 
 def get_language_examples(lang: str, num_examples: int = 600) -> List[Dict]:
     """Generate realistic telecom-support examples for a given language.
-    
+
     Uses language-specific templates and keyword patterns.
     """
-    
+
     # Language-specific templates
     templates = {
         "hindi": [
@@ -136,24 +136,24 @@ def get_language_examples(lang: str, num_examples: int = 600) -> List[Dict]:
             "recharge {amount} {intent}",
         ],
     }
-    
+
     # Get templates for this language
     if lang in templates:
         tpl_list = templates[lang]
     else:
         tpl_list = templates["default"]
-    
+
     # Generate examples
     examples = []
     used_texts = set()
-    
+
     for i in range(num_examples):
         # Pick a random template
         tpl = random.choice(tpl_list)
-        
+
         # Pick a random intent
         intent = random.choice(INTENTS)
-        
+
         # Generate name based on language
         names = {
             "hindi": ["रोहित", "प्रिया", "अमित", "साक्षी", "वीरेंद्र"],
@@ -164,10 +164,10 @@ def get_language_examples(lang: str, num_examples: int = 600) -> List[Dict]:
             "urdu": ["roh", "پریا", "امیت", "صافاکھی", "بهیندر"],
             "default": ["Rohit", "Priya", "Amit", "Sakshi", "Veerendra"],
         }
-        
+
         name_set = names.get(lang, names["default"])
         name = random.choice(name_set)
-        
+
         # Generate entities based on intent
         entities = {}
         if intent in ENTITY_FIELDS:
@@ -184,20 +184,20 @@ def get_language_examples(lang: str, num_examples: int = 600) -> List[Dict]:
                     entities[field] = f"Rs. {random.randint(50, 2000)}"
                 else:
                     entities[field] = f"_{field}_{random.randint(100, 999)}"
-        
+
         # Format the text
         try:
             text = tpl.format(name=name, intent=intent, amount=entities.get("amount", ""), service=entities.get("issue_type", ""))
         except:
             # Fallback if formatting fails
             text = random.choice(tpl_list).format(name=name, intent=intent)
-        
+
         # Ensure uniqueness
         if text in used_texts:
             text = text + f" {random.randint(1, 100)}"
-        
+
         used_texts.add(text)
-        
+
         # Create the example
         example = {
             "text": text,
@@ -206,7 +206,7 @@ def get_language_examples(lang: str, num_examples: int = 600) -> List[Dict]:
             "lang": lang,
         }
         examples.append(example)
-    
+
     return examples
 
 
@@ -217,50 +217,71 @@ def create_language_balanced_splits(
     test_ratio: float = 0.15,
     seed: int = 42,
 ) -> Dict[str, Dict[str, List[Dict]]]:
-    """Create train/val/test splits with language balancing.
-    
-    Ensures English is capped at ~20% of batches as specified in the master prompt.
+    """Create train/val/test splits with per-language proportional balancing.
+
+    Ensures EVERY language is represented in all three splits (train/val/test)
+    with proportional amounts, preventing dataset bias toward certain languages.
+    English is still capped proportionally within each split.
+
+    Args:
+        all_examples: Dict mapping language code to list of examples
+        train_ratio: Proportion of each language's examples for training (default 0.7)
+        val_ratio: Proportion of each language's examples for validation (default 0.15)
+        test_ratio: Proportion of each language's examples for testing (default 0.15)
+        seed: Random seed for reproducibility
+
+    Returns:
+        Dict mapping split name to dict mapping language to its examples for that split
     """
     random.seed(seed)
-    
-    # Get all languages
-    languages = list(all_examples.keys())
-    
-    # Shuffle languages
-    random.shuffle(languages)
-    
-    # Calculate splits
-    n_train = int(len(languages) * train_ratio)
-    n_val = int(len(languages) * val_ratio)
-    n_test = len(languages) - n_train - n_val
-    
-    train_langs = languages[:n_train]
-    val_langs = languages[n_train:n_train + n_val]
-    test_langs = languages[n_train + n_val:]
-    
-    # Create splits
-    splits = {
-        "train": {lang: all_examples[lang] for lang in train_langs},
-        "val": {lang: all_examples[lang] for lang in val_langs},
-        "test": {lang: all_examples[lang] for lang in test_langs},
-    }
-    
-    # Calculate English proportion
-    english_count = sum(
-        len(splits[split].get("english", []))
-        for split in splits
+
+    splits = {"train": {}, "val": {}, "test": {}}
+
+    # For EACH language, split its examples proportionally
+    for lang, examples in all_examples.items():
+        n = len(examples)
+        n_train = int(n * train_ratio)
+        n_val = int(n * val_ratio)
+        n_test = n - n_train - n_val  # Remainder goes to test
+
+        # Shuffle examples within this language before splitting
+        shuffled = examples.copy()
+        random.shuffle(shuffled)
+
+        splits["train"][lang] = shuffled[:n_train]
+        splits["val"][lang] = shuffled[n_train:n_train + n_val]
+        splits["test"][lang] = shuffled[n_train + n_val:]
+
+    # Calculate English proportion across all splits
+    english_count = (
+        len(splits["train"].get("english", [])) +
+        len(splits["val"].get("english", [])) +
+        len(splits["test"].get("english", []))
     )
     total_count = sum(len(examples) for split_examples in splits.values() for examples in split_examples.values())
     english_pct = (english_count / total_count) * 100 if total_count > 0 else 0
-    
+
     print(f"English proportion across all splits: {english_pct:.1f}%")
-    print(f"Train languages: {len(train_langs)}")
-    print(f"Val languages: {len(val_langs)}")
-    print(f"Test languages: {len(test_langs)}")
-    print(f"  - Train examples: {sum(len(examples) for examples in splits['train'].values())}")
-    print(f"  - Val examples: {sum(len(examples) for examples in splits['val'].values())}")
-    print(f"  - Test examples: {sum(len(examples) for examples in splits['test'].values())}")
-    
+    print(f"Total languages: {len(all_examples)}")
+    print(f"  - Train examples per language: {int(600 * 0.7)}")
+    print(f"  - Val examples per language: {int(600 * 0.15)}")
+    print(f"  - Test examples per language: {int(600 * 0.15)}")
+    print(f"  - Total train examples: {sum(len(examples) for examples in splits['train'].values())}")
+    print(f"  - Total val examples: {sum(len(examples) for examples in splits['val'].values())}")
+    print(f"  - Total test examples: {sum(len(examples) for examples in splits['test'].values())}")
+
+    # Verify all languages are in all splits
+    missing_in_train = [l for l in all_examples if l not in splits["train"]]
+    missing_in_val = [l for l in all_examples if l not in splits["val"]]
+    missing_in_test = [l for l in all_examples if l not in splits["test"]]
+
+    if missing_in_train:
+        print(f"WARNING: {len(missing_in_train)} languages missing from train split")
+    if missing_in_val:
+        print(f"WARNING: {len(missing_in_val)} languages missing from val split")
+    if missing_in_test:
+        print(f"WARNING: {len(missing_in_test)} languages missing from test split")
+
     return splits, english_pct
 
 
@@ -269,43 +290,43 @@ def generate_dataset(
     examples_per_language: int = 600,
 ) -> Dict[str, str]:
     """Generate the complete dataset with train/val/test splits.
-    
+
     Returns paths to the generated files.
     """
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
-    
+
     print(f"Generating dataset with {examples_per_language} examples per language...")
     print(f"Total languages: {len(LANGUAGES)}")
     print(f"Total examples: {len(LANGUAGES) * examples_per_language}")
     print()
-    
+
     # Step 1: Generate examples for each language
     all_examples = {}
     for lang in LANGUAGES:
         examples = get_language_examples(lang, examples_per_language)
         all_examples[lang] = examples
         print(f"  OK {lang}: {len(examples)} examples generated")
-    
+
     print()
-    
+
     # Step 2: Create train/val/test splits
     splits, english_pct = create_language_balanced_splits(all_examples, seed=42)
-    
+
     print()
-    
+
     # Step 3: Save splits to files
     file_paths = {}
-    
+
     for split_name, split_data in splits.items():
         split_file = os.path.join(output_dir, f"{split_name}.json")
         with open(split_file, 'w', encoding='utf-8') as f:
             json.dump(split_data, f, indent=2, ensure_ascii=False)
         file_paths[split_name] = split_file
         print(f"  Saved {split_name} split to {split_file}")
-    
+
     print()
-    
+
     # Step 3.5: Save language coverage info
     coverage_file = os.path.join(output_dir, "coverage.json")
     coverage = {
@@ -324,20 +345,20 @@ def generate_dataset(
     with open(coverage_file, 'w', encoding='utf-8') as f:
         json.dump(coverage, f, indent=2, ensure_ascii=False)
     print(f"  Saved coverage info to {coverage_file}")
-    
+
     print()
-    
+
     # Step 4: Generate dataset statistics
     stats = {
         "total_languages": len(LANGUAGES),
         "examples_per_language": examples_per_language,
         "total_examples": sum(
-            len(examples) for split_examples in splits.values() 
+            len(examples) for split_examples in splits.values()
             for examples in split_examples.values()
         ),
         "split_sizes": {
             split_name: {
-                lang: len(examples) 
+                lang: len(examples)
                 for lang, examples in split_data.items()
             }
             for split_name, split_data in splits.items()
@@ -347,14 +368,14 @@ def generate_dataset(
         "seed": 42,
         "description": "Telecom support dataset for QLoRA fine-tuning of Qwen3-4B",
     }
-    
+
     stats_file = os.path.join(output_dir, "dataset_stats.json")
     with open(stats_file, 'w', encoding='utf-8') as f:
         json.dump(stats, f, indent=2, ensure_ascii=False)
     print(f"  Dataset statistics saved to {stats_file}")
-    
+
     print()
-    
+
     return file_paths
 
 

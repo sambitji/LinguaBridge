@@ -66,10 +66,10 @@ echo "Cloning IndicTrans2..."
 if [ ! -d "IndicTrans2" ]; then
     git clone https://github.com/AI4Bharat/IndicTrans2.git
 fi
-cd IndicTrans2
-# Run install script (as specified in the prompt)
+cd IndicTrans2/huggingface_interface
+# Installs IndicTransToolkit, used to translate assistant training targets.
 bash install.sh
-cd ..
+cd ../..
 
 # 11. [GITHUB] Clone IndicConformer
 echo "Cloning IndicConformer..."
