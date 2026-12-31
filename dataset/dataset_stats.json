@@ -1,0 +1,48 @@
+{
+  "total_languages": 22,
+  "examples_per_language": 600,
+  "total_examples": 13200,
+  "split_sizes": {
+    "train": {
+      "english": 600,
+      "hindi": 600,
+      "bodo": 600,
+      "punjabi": 600,
+      "maithili": 600,
+      "marathi": 600,
+      "sanskrit": 600,
+      "telugu": 600,
+      "kannada": 600,
+      "nepali": 600,
+      "tamil": 600,
+      "odia": 600,
+      "malayalam": 600,
+      "bengali": 600,
+      "manipuri": 600
+    },
+    "val": {
+      "gujarati": 600,
+      "sindhi": 600,
+      "kashmiri": 600
+    },
+    "test": {
+      "konkani": 600,
+      "assamese": 600,
+      "dogri": 600,
+      "urdu": 600
+    }
+  },
+  "intents": [
+    "recharge_request",
+    "bill_inquiry",
+    "complaint",
+    "plan_change",
+    "refund_request",
+    "network_issue",
+    "support_request",
+    "general_inquiry"
+  ],
+  "english_pct_estimate": 4.545454545454546,
+  "seed": 42,
+  "description": "Telecom support dataset for QLoRA fine-tuning of Qwen3-4B"
+}

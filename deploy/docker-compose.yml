@@ -1,0 +1,74 @@
+version: "3.8"
+
+services:
+  # API Service — Main orchestration endpoint
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./weights:/home/app/LinguaBridge/weights:ro
+    restart: unless-stopped
+
+  # Voice Service — Separate microservice for TTS/ASR (per master prompt isolation)
+  voice:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+    depends_on:
+      - api
+    volumes:
+      - ./voice_output:/home/app/LinguaBridge/voice_output:rw
+    restart: unless-stopped
+
+  # Translation Service — Separate container for translation bridge
+  translate:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./weights:/home/app/LinguaBridge/weights:ro
+    restart: unless-stopped
+
+  # Streamlit UI — Frontend demo
+  ui:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # PostgreSQL for LangGraph checkpointer
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: sahayak
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: apppass
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pg_data:

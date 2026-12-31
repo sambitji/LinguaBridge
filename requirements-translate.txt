@@ -1,0 +1,7 @@
+IndicTrans2 [GITHUB] — git clone https://github.com/AI4Bharat/IndicTrans2 && source install.sh
+nltk
+sacremoses
+sentencepiece
+SMaLL-100 — alirezamsh/small100 via transformers
+indic-nlp-library
+sacrebleu

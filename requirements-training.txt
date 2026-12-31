@@ -1,0 +1,12 @@
+torch==2.5.1 (cu121)
+unsloth
+transformers>=4.46,<4.50
+datasets
+peft
+trl
+bitsandbytes
+accelerate
+sentencepiece
+huggingface_hub
+mlflow
+wandb

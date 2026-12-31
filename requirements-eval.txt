@@ -1,0 +1,10 @@
+ragas
+unbabel-comet
+sacrebleu
+scikit-learn
+lm-evaluation-harness
+evaluate
+pandas
+numpy
+langsmith
+langchain-openai

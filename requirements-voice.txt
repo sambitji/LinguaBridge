@@ -1,0 +1,6 @@
+parler-tts
+IndicConformer [GITHUB] https://github.com/AI4Bharat/IndicConformer
+faster-whisper
+soundfile
+librosa
+torchaudio
