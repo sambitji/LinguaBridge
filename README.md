@@ -11,6 +11,10 @@ Production-grade multilingual telecom support agent with 3-lane language routing
 - **100 global languages**
 - **122 language entries supported across the Indian and global lists**
 
+## System Architecture & Workflow
+<img width="5156" height="5220" alt="sambitji-linguabridge-diagram" src="https://github.com/user-attachments/assets/56b8ec6c-27ca-4c57-9512-45b87554e037" />
+
+
 ### Scheduled Indian Languages
 Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu.
 
